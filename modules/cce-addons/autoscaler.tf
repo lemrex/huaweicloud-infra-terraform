@@ -1,5 +1,5 @@
 resource "huaweicloud_cce_addon" "autoscaler" {
-  cluster_id           = "7a753158-21a6-11f0-81ea-0255ac1000d2"
+  cluster_id           = var.cluster_id
   template_name  = "autoscaler"
   version              = "1.30.19"
 
@@ -36,7 +36,7 @@ resource "huaweicloud_cce_addon" "autoscaler" {
 
     custom_json =jsonencode({ 
       annotations                            = {}
-      cluster_id                             = "7a753158-21a6-11f0-81ea-0255ac1000d2"
+      cluster_id                             = var.cluster_id
       coresTotal                             = 32000
       expander                               = "priority,least-waste,topology-balance"
       ignoreDaemonSetsUtilization            = false
