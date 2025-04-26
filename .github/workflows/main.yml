@@ -47,12 +47,14 @@ jobs:
           terraform output -raw kubeconfig > kubeconfig.yaml
 
 
+
       - name: Checkout repository
         uses: actions/checkout@v3
 
       - name: Install ArgoCD CLI
         run: |
           ls
+          cat kubeconfig.yaml
           curl -sSL -o argocd-linux-amd64 https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
           sudo install -m 555 argocd-linux-amd64 /usr/local/bin/argocd
           rm argocd-linux-amd64
