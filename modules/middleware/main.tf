@@ -16,7 +16,7 @@ resource "helm_release" "redis" {
 
   set {
     name  = "global.storageClass"
-    value = "csi-disk-retain"
+    value = "csi-disk"
   }
 
   set {
@@ -58,7 +58,7 @@ resource "helm_release" "kafka" {
 
   set {
     name  = "global.defaultStorageClass"
-    value = "csi-disk-retain"
+    value = "csi-disk"
   }
 
   set {
@@ -73,7 +73,7 @@ resource "helm_release" "kafka" {
 
   set {
     name  = "zookeeper.persistence.storageClass"
-    value = "csi-disk-retain"
+    value = "csi-disk"
   }
 
   set {
@@ -134,7 +134,7 @@ resource "helm_release" "rabbitmq" {
 
   set {
     name  = "global.storageClass"
-    value = "csi-disk-retain"
+    value = "csi-disk"
   }
 
   set {
