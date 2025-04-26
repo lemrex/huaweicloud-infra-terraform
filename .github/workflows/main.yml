@@ -38,69 +38,67 @@ jobs:
           export HW_SECRET_KEY=${{ secrets.SECRETACCESSKEY }}
           terraform init
 
-      # - name: Terraform Apply
-      #   run: terraform apply -auto-approve
+      - name: Terraform Apply
+        run: terraform apply -auto-approve
+
+
       - name: Capture Kubeconfig and Export it
         run: |
-          terraform destroy -auto-approve
-
-      # - name: Capture Kubeconfig and Export it
-      #   run: |
-      #     terraform output -raw kubeconfig > kubeconfig.yaml
+          terraform output -raw kubeconfig > kubeconfig.yaml
 
 
-      # - name: Checkout repository
-      #   uses: actions/checkout@v3
+      - name: Checkout repository
+        uses: actions/checkout@v3
 
-      # - name: Install ArgoCD CLI
-      #   run: |
-      #     ls
-      #     curl -sSL -o argocd-linux-amd64 https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
-      #     sudo install -m 555 argocd-linux-amd64 /usr/local/bin/argocd
-      #     rm argocd-linux-amd64
+      - name: Install ArgoCD CLI
+        run: |
+          ls
+          curl -sSL -o argocd-linux-amd64 https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
+          sudo install -m 555 argocd-linux-amd64 /usr/local/bin/argocd
+          rm argocd-linux-amd64
 
           
-      # - name: Login to ArgoCD
-      #   run: |
-      #     argocd login $ARGOCD_SERVER \
-      #       --grpc-web \
-      #       --insecure \
-      #       --username admin \
-      #       --password $ARGO_PWD
+      - name: Login to ArgoCD
+        run: |
+          argocd login $ARGOCD_SERVER \
+            --grpc-web \
+            --insecure \
+            --username admin \
+            --password $ARGO_PWD
 
 
-      # - name: Register Kubernetes Cluster in ArgoCD
-      #   run: |
+      - name: Register Kubernetes Cluster in ArgoCD
+        run: |
 
-      #     echo "$KUBECONFIG" > kubeconfig.yaml
-      #     argocd cluster add external --kubeconfig kubeconfig.yaml --name $TF_VAR_tenant_name --server $ARGOCD_SERVER --auth-token $ARGOCD_TOKEN
+          echo "$KUBECONFIG" > kubeconfig.yaml
+          argocd cluster add external --kubeconfig kubeconfig.yaml --name $TF_VAR_tenant_name --server $ARGOCD_SERVER --auth-token $ARGOCD_TOKEN
 
-      # - name: Create ArgoCD Project
-      #   run: |
-      #     # Create ArgoCD project
-      #     argocd proj create $TF_VAR_tenant_name \
-      #       --description "This project belongs to $TF_VAR_tenant_name" \
+      - name: Create ArgoCD Project
+        run: |
+          # Create ArgoCD project
+          argocd proj create $TF_VAR_tenant_name \
+            --description "This project belongs to $TF_VAR_tenant_name" \
 
 
-      # - name: Register Git Repository in ArgoCD
-      #   run: |
-      #     # Add the Git repository to ArgoCD
-      #     argocd repo add $GIT_REPO_URL \
-      #       --name my-repo \
-      #       --type git \
-      #       --insecure-ignore-host-key
+      - name: Register Git Repository in ArgoCD
+        run: |
+          # Add the Git repository to ArgoCD
+          argocd repo add $GIT_REPO_URL \
+            --name my-repo \
+            --type git \
+            --insecure-ignore-host-key
 
-      # - name: Create ArgoCD Application
-      #   run: |
-      #     # Create the ArgoCD application from the Git repository
-      #     argocd app create $TF_VAR_tenant_name \
-      #       --repo $GIT_REPO_URL \
-      #       --path ./manifest \
-      #       --dest-name $TF_VAR_tenant_name \
-      #       --dest-namespace default \
-      #       --revision $GIT_REPO_BRANCH \
-      #       --sync-policy automated \
-      #       --sync-option Prune=true
+      - name: Create ArgoCD Application
+        run: |
+          # Create the ArgoCD application from the Git repository
+          argocd app create $TF_VAR_tenant_name \
+            --repo $GIT_REPO_URL \
+            --path ./manifest \
+            --dest-name $TF_VAR_tenant_name \
+            --dest-namespace default \
+            --revision $GIT_REPO_BRANCH \
+            --sync-policy automated \
+            --sync-option Prune=true
           
-      #     # Sync the application to apply the resources
-      #     argocd app sync $TF_VAR_tenant_name
+          # Sync the application to apply the resources
+          argocd app sync $TF_VAR_tenant_name
