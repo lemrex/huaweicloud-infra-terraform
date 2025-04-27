@@ -45,22 +45,8 @@ jobs:
       - name: Capture Kubeconfig and Export it
         run: |
           sudo apt-get install yq
-          terraform output -raw kubeconfig > kubeconfig.json
-          cat -v kubeconfig.json
-          file -i kubeconfig.json
-          hexdump -C kubeconfig.json | head
-          iconv -f US-ASCII -t UTF-8 kubeconfig.json -o kubeconfig_utf8.json
-          ls
-          file -i kubeconfig_utf8.json
-          jq . kubeconfig_utf8.json > validated.json
-          
-          yq eval -P validated.json > kubeconfig.yaml
-          # cat kubeconfig.json
-          # jq . kubeconfig.json
-          # # iconv -f UTF-16LE -t UTF-8 kubeconfig.json > kubeconfig_utf8.json
-          # jq . kubeconfig.json | yq eval -P > kubeconfig.yaml
-          # # jq . kubeconfig_utf8.json | yq eval -P > kubeconfig.yaml
-          # # terraform output -raw kubeconfig | yq eval -P - > kubeconfig.yaml
+          # terraform output -raw kubeconfig > kubeconfig.json
+          terraform output -raw kubeconfig | jq '.' | yq -P > kubeconfig.yaml
 
           
 
