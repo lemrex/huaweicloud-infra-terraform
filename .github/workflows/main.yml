@@ -50,7 +50,8 @@ jobs:
          
 
           
-          terraform output -json kubeconfig | hexdump -C
+       
+          terraform output -json kubeconfig | python3 -c 'import sys,yaml,json; yaml.safe_dump(json.load(sys.stdin), sys.stdout)' > kubeconfig.yaml
 
 
    
