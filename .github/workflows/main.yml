@@ -50,7 +50,9 @@ jobs:
           # cat kubeconfig.json | iconv -f UTF-16LE -t UTF-8 | tr -d '\r' > kubeconfig_utf8.json
           file -i kubeconfig.json
 
-          hexdump -C kubeconfig_utf8.json | head
+          hexdump -C kubeconfig.json | head
+
+          iconv -f US-ASCII -t UTF-8 kubeconfig.json -o kubeconfig_utf8.json
           
           jq . kubeconfig_utf8.json > validated.json
           
