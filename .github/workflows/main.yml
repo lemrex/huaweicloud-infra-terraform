@@ -51,7 +51,8 @@ jobs:
 
           
 
-          terraform output -json kubeconfig | jq empty
+ 
+          terraform output -json kubeconfig | sed '/^<<EOT$/d;/^EOT$/d' | python3 -c 'import sys,yaml,json; yaml.safe_dump(json.load(sys.stdin), sys.stdout, default_flow_style=False, width=float("inf"))' > kubeconfig.yaml
 
 
    
