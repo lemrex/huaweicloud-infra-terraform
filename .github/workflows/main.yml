@@ -34,10 +34,9 @@ jobs:
 
       - name: Terraform Init
         run: |
-          export HW_ACCESS_KEY=${{ secrets.ACCESSKEY }}
-          export HW_SECRET_KEY=${{ secrets.SECRETACCESSKEY }}
-          terraform init
           terraform -v
+          terraform init
+          
           
 
       - name: Terraform Apply
