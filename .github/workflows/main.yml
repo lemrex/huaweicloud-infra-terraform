@@ -47,18 +47,10 @@ jobs:
 
       - name: Capture Kubeconfig and Export it
         run: |
+          rm -f kubeconfig.json
           terraform output -raw kubeconfig > kubeconfig.json
+          jq '.' kubeconfig.json
           
-
-
-      - name: Hexdump the kubeconfig
-        run: |
-          hexdump -C kubeconfig.json | head
-          jq . kubeconfig.json
-
-
-
-
 
           cat kubeconfig.yaml
           # terraform output -json kubeconfig > kubeconfig.json
