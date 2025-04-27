@@ -53,7 +53,7 @@ jobs:
 
       - name: Hexdump the kubeconfig
         run: |
-          hexdump -C kubeconfig.json
+          hexdump -C kubeconfig.json | head
           jq . kubeconfig.json
 
 
