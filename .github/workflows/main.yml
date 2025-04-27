@@ -47,20 +47,9 @@ jobs:
 
       - name: Capture Kubeconfig and Export it
         run: |
-          terraform output -raw kubeconfig | head -c 100
-
-
-          
+          terraform output -raw kubeconfig > kubeconfig.yaml
+          cat kubeconfig.yaml
          
-          cat kubeconfig.yaml
-          
-
-          cat kubeconfig.yaml
-          # terraform output -json kubeconfig > kubeconfig.json
-          # head -n 1 kubeconfig.json | hexdump -C
-          # cat kubeconfig.json
-          # file -i kubeconfig.json
-          # jq . kubeconfig.json
 
 
           
