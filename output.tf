@@ -1,3 +1,3 @@
 output "kubeconfig" {
-  value = yamldecode(module.cce.kubeconfig)
+  value = module.cce.kubeconfig
 }
