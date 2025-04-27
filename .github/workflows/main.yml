@@ -47,10 +47,13 @@ jobs:
 
       - name: Capture Kubeconfig and Export it
         run: |
-          export LANG=en_US.UTF-8
-          echo "$(terraform output -raw kubeconfig)" > kubeconfig.json
-          tr -cd '\11\12\15\40-\176' < kubeconfig.json > kubeconfig_clean.json
-          jq . kubeconfig_clean.json
+          jq --version
+          echo "$(terraform output -raw kubeconfig)" | sudo tee kubeconfig.json > /dev/null
+          sudo tr -cd '\11\12\15\40-\176' < kubeconfig.json > kubeconfig_clean.json
+          cat kubeconfig_clean.json
+          terraform output -raw kubeconfig | jq .
+          sudo jq . kubeconfig_clean.json
+
 
 
    
