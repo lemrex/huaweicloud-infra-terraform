@@ -48,7 +48,8 @@ jobs:
       - name: Capture Kubeconfig and Export it
         run: |
 
-          terraform output -json kubeconfig | jq -c . | yq '.' > kubeconfig.yaml
+          terraform output -json kubeconfig | jq -r '.value' | yq '.' > kubeconfig.yaml
+
           cat kubeconfig.yaml
           # terraform output -json kubeconfig > kubeconfig.json
           # head -n 1 kubeconfig.json | hexdump -C
