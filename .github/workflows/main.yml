@@ -54,8 +54,9 @@ jobs:
           file -i kubeconfig.json
           cat kubeconfig.json
           dos2unix kubeconfig.json
-          file -i kubeconfig.json
-          cat kubeconfig.json
+          iconv -f US-ASCII -t UTF-8 kubeconfig.json > kubeconfig_utf8.json
+          file -i kubeconfig_utf8.json
+          cat kubeconfig_utf8.json
           
          
           jq '.' kubeconfig.json
