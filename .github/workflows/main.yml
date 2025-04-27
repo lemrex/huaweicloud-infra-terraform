@@ -49,6 +49,7 @@ jobs:
         run: |
           rm -f kubeconfig.json
           terraform output -raw kubeconfig > kubeconfig.json
+          ls
           jq '.' kubeconfig.json
           
 
