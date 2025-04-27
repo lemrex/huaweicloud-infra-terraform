@@ -48,10 +48,13 @@ jobs:
       - name: Capture Kubeconfig and Export it
         run: |
           export LANG=en_US.UTF-8
-          terraform output -raw kubeconfig > kubeconfig
-          file -i kubeconfig
+          echo "$(terraform output -raw kubeconfig)" > kubeconfig.json
+          file -i kubeconfig.json
           cat kubeconfig.yaml
-          iconv -f UTF-16LE -t UTF-8 kubeconfig.json > kubeconfig_utf8.json
+          iconv -f US-ASCII -t UTF-8 kubeconfig.json > kubeconfig_utf1.json
+          iconv -f UTF-16LE -t UTF-8 kubeconfig.json > kubeconfig_utf2.json
+          file -i kubeconfig_utf1.json
+          file -i kubeconfig_utf2.json
 
 
 
