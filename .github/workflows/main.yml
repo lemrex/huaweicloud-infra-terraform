@@ -45,6 +45,7 @@ jobs:
       - name: Capture Kubeconfig and Export it
         run: |
           terraform output -raw kubeconfig > kubeconfig.json
+          cat kubeconfig.json
           file -i kubeconfig.json
           jq . kubeconfig.json
 
