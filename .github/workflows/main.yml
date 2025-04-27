@@ -49,8 +49,9 @@ jobs:
         run: |
           sudo apt install -y dos2unix
           rm -f kubeconfig.json
-          terraform output -raw kubeconfig > kubeconfig.json
-          python3 convert_kubeconfig.py --input kubeconfig.json --output kubeconfig.yaml
+          # terraform output -raw kubeconfig > kubeconfig.json
+          terraform output -raw kubeconfig | head -c 100
+          # python3 convert_kubeconfig.py --input kubeconfig.json --output kubeconfig.yaml
 
           
          
