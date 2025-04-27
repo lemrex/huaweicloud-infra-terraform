@@ -31,30 +31,6 @@ resource "huaweicloud_cce_cluster" "cluster" {
   ])
 }
 
-# Creating a nodepool
-resource "huaweicloud_cce_node_pool" "node_pool" {
-  cluster_id               = huaweicloud_cce_cluster.cluster.id
-  name                     = var.pool_name
-  os                       = var.cluster_os
-  initial_node_count       = var.initial_node_count
-  flavor_id                = var.flavor_id
-  password                 = var.password
-  scall_enable             = true
-  min_node_count           = var.min_node_count
-  max_node_count           = var.max_node_count
-  scale_down_cooldown_time = var.scale_down_cooldown_time
-  priority                 = 1
-  type                     = "vm"
- 
 
-  root_volume {
-    size       = 40
-    volumetype = "SAS"
-  }
-  data_volumes {
-    size       = 100
-    volumetype = "SAS"
-  }
-}
 
 
