@@ -47,6 +47,8 @@ jobs:
 
       - name: Capture Kubeconfig and Export it
         run: |
+          sudo snap install yq
+
           terraform output -json kubeconfig | yq eval -P > kubeconfig.yaml
           ls
           cat kubeconfig.yaml
