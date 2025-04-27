@@ -46,16 +46,11 @@ jobs:
         run: |
           sudo apt-get install yq
           terraform output -raw kubeconfig > kubeconfig.json
-          ls
-          # cat kubeconfig.json | iconv -f UTF-16LE -t UTF-8 | tr -d '\r' > kubeconfig_utf8.json
+          cat -v kubeconfig.json
           file -i kubeconfig.json
-
           hexdump -C kubeconfig.json | head
-
           iconv -f US-ASCII -t UTF-8 kubeconfig.json -o kubeconfig_utf8.json
-
           ls
-          
           jq . kubeconfig_utf8.json > validated.json
           
           yq eval -P validated.json > kubeconfig.yaml
