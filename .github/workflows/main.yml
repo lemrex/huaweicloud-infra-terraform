@@ -53,6 +53,8 @@ jobs:
           hexdump -C kubeconfig.json | head
 
           iconv -f US-ASCII -t UTF-8 kubeconfig.json -o kubeconfig_utf8.json
+
+          ls
           
           jq . kubeconfig_utf8.json > validated.json
           
