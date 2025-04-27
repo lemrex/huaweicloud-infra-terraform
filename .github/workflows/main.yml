@@ -45,8 +45,9 @@ jobs:
       - name: Capture Kubeconfig and Export it
         run: |
           sudo apt-get install yq
-          # terraform output -raw kubeconfig > kubeconfig.json
-          terraform output -raw kubeconfig | jq '.' | yq -P > kubeconfig.yaml
+          terraform output -raw kubeconfig > kubeconfig.json
+          hexdump -C kubeconfig.json | head
+
 
           
 
