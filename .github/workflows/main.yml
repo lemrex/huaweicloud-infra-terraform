@@ -47,12 +47,9 @@ jobs:
       - name: Capture Kubeconfig and Export it
         run: |
           terraform output -raw kubeconfig | sed -n '/^{"apiVersion":/,/}/p' > clean_kubeconfig.json
-
-        
           hexdump -C clean_kubeconfig.json | head -n 10
           hexdump -C clean_kubeconfig.json | tail -n 10
-          jq . clean_kubeconfig.json
-          catclean_kubeconfig.json | yq eval -P > kubeconfig.yaml
+          cat clean_kubeconfig.json | yq eval -P > kubeconfig.yaml
 
 
 
