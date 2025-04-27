@@ -48,7 +48,8 @@ jobs:
       - name: Capture Kubeconfig and Export it
         run: |
           jq --version
-          terraform output -raw kubeconfig | grep -E '^{"apiVersion":' > clean_kubeconfig.json
+          # terraform output -raw kubeconfig | grep -E '^{"apiVersion":' > clean_kubeconfig.json
+          terraform output -raw kubeconfig | sed 's/^[[:space:]]*[0-9]\+[[:space:]]*//' > clean_kubeconfig.json
           hexdump -C clean_kubeconfig.json
           jq . clean_kubeconfig.json
 
