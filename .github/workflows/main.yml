@@ -48,7 +48,7 @@ jobs:
       - name: Capture Kubeconfig and Export it
         run: |
           jq --version
-          terraform output -raw kubeconfig > kubeconfig.json
+          terraform output -raw kubeconfig | sed 's/^[^{}]*{//' | jq .
           hexdump -C kubeconfig.json
           sed '1s/\xef\xbb\xbf//' kubeconfig.json > kubeconfig_fixed.json
           jq . kubeconfig_fixed.json
