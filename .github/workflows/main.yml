@@ -50,7 +50,7 @@ jobs:
          
           terraform output -raw kubeconfig > kubeconfig.json
           file -i kubeconfig.json
-          iconv -f US-ASCII -t UTF-8 kubeconfigs5.json > kubeconfigs5_utf8.json
+          iconv -f US-ASCII -t UTF-8 kubeconfig.json > kubeconfigs5_utf8.json
           file -i kubeconfigs5_utf8.json
           jq . kubeconfigs5_utf8.json
 
