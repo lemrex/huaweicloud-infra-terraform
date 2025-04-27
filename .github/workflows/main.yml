@@ -48,6 +48,7 @@ jobs:
           terraform output -raw kubeconfig > kubeconfig.json
           ls
           cat kubeconfig.json
+          jq . kubeconfig_utf8.json
           # iconv -f UTF-16LE -t UTF-8 kubeconfig.json > kubeconfig_utf8.json
           jq . kubeconfig.json | yq eval -P > kubeconfig.yaml
           # jq . kubeconfig_utf8.json | yq eval -P > kubeconfig.yaml
