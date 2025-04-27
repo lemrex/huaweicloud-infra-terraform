@@ -47,7 +47,7 @@ jobs:
 
       - name: Capture Kubeconfig and Export it
         run: |
-          terraform output -raw kubeconfig > kubeconfig.yaml
+          terraform output -json kubeconfig | yq eval -P > kubeconfig.yaml
           ls
           cat kubeconfig.yaml
    
