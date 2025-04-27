@@ -47,11 +47,8 @@ jobs:
 
       - name: Capture Kubeconfig and Export it
         run: |
-          sudo apt install -y dos2unix
-          rm -f kubeconfig.json
-          # terraform output -raw kubeconfig > kubeconfig.json
           terraform output -raw kubeconfig | head -c 100
-          # python3 convert_kubeconfig.py --input kubeconfig.json --output kubeconfig.yaml
+
 
           
          
