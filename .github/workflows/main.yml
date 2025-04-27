@@ -49,8 +49,9 @@ jobs:
         run: |
          
 
-          terraform output -json kubeconfig | jq '.' > output.json
-          cat output.json | yq eval -P - > kubeconfig.yaml
+          
+          terraform output -json kubeconfig | hexdump -C
+
 
    
          
