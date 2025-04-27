@@ -1,3 +1,3 @@
 output "kubeconfig" {
-  value = module.cce.kubeconfig
+  value = jsonencode(yamldecode(module.cce.kubeconfig))
 }
