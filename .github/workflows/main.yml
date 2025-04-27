@@ -70,7 +70,7 @@ jobs:
         run: |
           echo "$ARGOCD_SERVER"
 
-          argocd cluster add external --kubeconfig kubeconfig.yaml --name $TF_VAR_tenant_name --server $ARGOCD_SERVER --auth-token $ARGOCD_TOKEN
+          argocd cluster add external --kubeconfig kubeconfig.json --name $TF_VAR_tenant_name --server $ARGOCD_SERVER --auth-token $ARGOCD_TOKEN
 
       - name: Create ArgoCD Project
         run: |
