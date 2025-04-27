@@ -50,6 +50,8 @@ jobs:
           rm -f kubeconfig.json
           terraform output -raw kubeconfig > kubeconfig.json
           ls
+          file -i kubeconfig.json
+          cat kubeconfig.json
           jq '.' kubeconfig.json
           
 
