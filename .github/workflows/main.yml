@@ -46,12 +46,13 @@ jobs:
 
       - name: Capture Kubeconfig and Export it
         run: |
-          terraform output -raw kubeconfig > kubeconfig.json
-          tr -cd '\11\12\15\40-\176' < kubeconfig.json > kubeconfig_clean1.json
-          hexdump -C kubeconfig_clean1.json | head -n 10
-          hexdump -C kubeconfig_clean1.json | tail -n 10
-          jq . kubeconfig_clean1.json
-          cat kubeconfig_clean1.json | yq eval -P > kubeconfig.yaml
+          terraform output -raw kubeconfig | sed -n '/^{"apiVersion":/,/}/p' > clean_kubeconfig.json
+
+        
+          hexdump -C clean_kubeconfig.json | head -n 10
+          hexdump -C clean_kubeconfig.json | tail -n 10
+          jq . clean_kubeconfig.json
+          catclean_kubeconfig.json | yq eval -P > kubeconfig.yaml
 
 
 
