@@ -53,8 +53,7 @@ jobs:
     
       - name: Install hcloud CLI
         run: |
-          curl -sSL https://github.com/huaweicloud/hcloud-cli/releases/download/v1.0.0/hcloud-linux-amd64 -o /usr/local/bin/hcloud
-          chmod +x /usr/local/bin/hcloud
+          curl -sSL https://ap-southeast-3-hwcloudcli.obs.ap-southeast-3.myhuaweicloud.com/cli/latest/hcloud_install.sh -o ./hcloud_install.sh && bash ./hcloud_install.sh -y
       
       - name: Show Specific Version Info of ECS by KooCLI and Save to kubeconfig.json
         run: |
