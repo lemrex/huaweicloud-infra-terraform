@@ -56,9 +56,17 @@ jobs:
         uses: huaweicloud/huaweicloud-cli-action@v1.0.0
 
       - name: Show Specific Version Info of ECS by KooCLI
-        run: 'hcloud CCE ShowVersion --cli-region="af-south-1" > file.json'
+        run: 'hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type="application/json" --cluster_id="aab50c6f-2435-11f0-81ea-0255ac1000d2" --duration=365 > kubeconfig.json'
         
-      - name: List files in the directory
+
+      - name: Configure kubectl for Huawei Cloud CCE
         run: |
-          ls -l
-          cat file.json
+          sudo mkdir -p $HOME/.kube
+          sudo chown -R runner:runner $HOME/.kube
+          export KUBECONFIG=$HOME/.kube/config
+          cat kubeconfig.json > $KUBECONFIG
+
+        # Run a kubectl command using the Kubeconfig
+      - name: Verify kubectl configuration
+        run: |
+          kubectl cluster-info
