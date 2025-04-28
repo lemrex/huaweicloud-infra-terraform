@@ -45,7 +45,7 @@ jobs:
 
 
       - name: Authenticate to Huawei Cloud
-        uses: huaweicloud/auth-action@v1.1.0
+        uses: huaweicloud/auth-action@v1.0.0
         with:
           access_key_id: ${{ secrets.ACCESSKEY }} 
           secret_access_key: ${{ secrets.SECRETACCESSKEY }}
@@ -53,7 +53,7 @@ jobs:
     
 
       - name: Set up KooCLI
-        uses: huaweicloud/huaweicloud-cli-action@v1.0.0
+        uses: huaweicloud/huaweicloud-cli-action@v1.0.3
 
       - name: Show Specific Version Info of ECS by KooCLI
-        run: 'hcloud CCE ShowVersion --cli-region="af-south-1"'  
+        run: 'hcloud CCE ShowVersion --cli-region="af-south-1" > file.json' 
