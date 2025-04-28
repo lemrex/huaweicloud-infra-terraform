@@ -42,19 +42,37 @@ jobs:
       - name: Terraform Apply
         run: |
           terraform apply -auto-approve
-          terraform output -raw kubeconfig > kubeconfig.json
 
+
+      - name: Authenticate to Huawei Cloud
+        uses: huaweicloud/auth-action@v1.0.0
+        with:
+          access_key_id: ${{ secrets.ACCESSKEY }} 
+          secret_access_key: ${{ secrets.SECRETACCESSKEY }}
+          region: 'af-south-1'
+    
+      - name: Install hcloud CLI
+        run: |
+          curl -sSL https://github.com/huaweicloud/hcloud-cli/releases/download/v1.0.0/hcloud-linux-amd64 -o /usr/local/bin/hcloud
+          chmod +x /usr/local/bin/hcloud
+      
+      - name: Show Specific Version Info of ECS by KooCLI and Save to kubeconfig.json
+        run: |
+          hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type="application/json" --cluster_id="aab50c6f-2435-11f0-81ea-0255ac1000d2" --duration=365 > kubeconfig.json
+      
       - name: Configure kubectl for Huawei Cloud CCE
         run: |
           sudo mkdir -p $HOME/.kube
           sudo chown -R runner:runner $HOME/.kube
           export KUBECONFIG=$HOME/.kube/config
           cat kubeconfig.json > $KUBECONFIG
-  
-      # Run a kubectl command using the Kubeconfig
+
+        # Run a kubectl command using the Kubeconfig
       - name: Verify kubectl configuration
         run: |
-          kubectl config view --raw
+          kubectl cluster-info
+      # Run a kubectl command using the Kubeconfig
+
       # - name: Capture Kubeconfig and Export it
       #   run: |
       #     terraform output -raw kubeconfig > kubeconfig.json
