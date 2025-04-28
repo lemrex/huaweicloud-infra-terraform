@@ -42,6 +42,7 @@ jobs:
       - name: Terraform Apply
         run: |
           terraform apply -auto-approve
+          terraform output -raw cluster_id > $CLUSTER_ID
 
 
       - name: Authenticate to Huawei Cloud
@@ -56,7 +57,8 @@ jobs:
         uses: huaweicloud/huaweicloud-cli-action@v1.0.0
 
       - name: Show Specific Version Info of ECS by KooCLI
-        run: 'hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type="application/json" --cluster_id="aab50c6f-2435-11f0-81ea-0255ac1000d2" --duration=365 > kubeconfig.json'
+        run: |
+          hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type="application/json" --cluster_id="$CLUSTER_ID" --duration=365 > kubeconfig.json
         
 
       - name: Configure kubectl for Huawei Cloud CCE
