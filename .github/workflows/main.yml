@@ -42,7 +42,7 @@ jobs:
       - name: Terraform Apply
         run: |
           terraform apply -auto-approve
-          terraform output -raw cluster_id 2>/dev/null > "$CLUSTER_ID"
+          terraform output -raw cluster_id 2>/dev/null > $CLUSTER_ID
           echo $CLUSTER_ID
 
       # - name: Authenticate to Huawei Cloud
