@@ -56,4 +56,4 @@ jobs:
         uses: huaweicloud/huaweicloud-cli-action@v1.0.3
 
       - name: Show Specific Version Info of ECS by KooCLI
-        run: 'hcloud CCE ShowVersion --cli-region="af-south-1"   
+        run: 'hcloud CCE ShowVersion --cli-region="af-south-1"'  
