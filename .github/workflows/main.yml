@@ -46,9 +46,10 @@ jobs:
 
       - name: Capture Kubeconfig and Export it
         run: |
-          terraform output -raw kubeconfig > kubeconfig.json
-          cat kubeconfig.json
-          jq . kubeconfig.json
+          terraform output -raw kubeconfig > kubeconfig.yaml
+          cat kubeconfig.yaml
+          yq eval -o=json kubeconfig.yaml | jq .
+
 
           
       - name: Install ArgoCD CLI
