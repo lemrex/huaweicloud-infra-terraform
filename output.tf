@@ -1,3 +1,3 @@
-output "kubeconfig" {
-  value = jsonencode(yamldecode(module.cce.kubeconfig))
+output "cluster_id" {
+  value = module.cce.cluster_id
 }
