@@ -48,6 +48,7 @@ jobs:
         run: |
           terraform output -raw kubeconfig > kubeconfig.json
           cat kubeconfig.json
+          jq . kubeconfig.json
 
           
       - name: Install ArgoCD CLI
