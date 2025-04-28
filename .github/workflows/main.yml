@@ -54,7 +54,7 @@ jobs:
       # Run a kubectl command using the Kubeconfig
       - name: Verify kubectl configuration
         run: |
-          kubectl get nodes
+          kubectl config view --raw
       # - name: Capture Kubeconfig and Export it
       #   run: |
       #     terraform output -raw kubeconfig > kubeconfig.json
