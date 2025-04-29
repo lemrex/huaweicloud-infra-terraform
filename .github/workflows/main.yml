@@ -60,6 +60,10 @@ jobs:
         run: |
           CLUSTER_ID=$(terraform output -raw cluster_id | sed 's/::debug::.*//')
           echo "CLUSTER_ID is: $CLUSTER_ID"
+          CLUSTER_ID=$(terraform output -raw cluster_id | sed 's/::debug::.*//')
+          echo "Cluster ID: $CLUSTER_ID"
+          COMMAND="hcloud CCE CreateKubernetesClusterCert --cli-region=$HUAWEI_CLOUD_REGION --Content-Type=application/json --cluster_id=$CLUSTER_ID --duration=365"
+          echo "Full command to run: $COMMAND"
       
       - name: Show Full Command Before Execution
         run: |
