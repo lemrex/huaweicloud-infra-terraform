@@ -77,7 +77,7 @@ jobs:
         run: |
           CLUSTER_ID=$(terraform output -raw cluster_id | sed 's/.*\([a-f0-9-]\{36\}\).*/\1/')
           echo "Cluster ID: ${CLUSTER_ID}"
-          hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type="application/json" --cluster_id=${CLUSTER_ID} --duration=365
+          hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type="application/json" --cluster_id="${CLUSTER_ID}" --duration=365
         
 
       - name: Configure kubectl for Huawei Cloud CCE
