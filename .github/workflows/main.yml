@@ -82,12 +82,23 @@ jobs:
             --password $ARGO_PWD
 
 
+      # - name: Register Kubernetes Cluster in ArgoCD
+      #   run: |
+      #     echo "$ARGOCD_SERVER"
+
+      #     argocd cluster add external --kubeconfig kubeconfig.json --name $TF_VAR_tenant_name --server $ARGOCD_SERVER --auth-token $ARGOCD_TOKEN
       - name: Register Kubernetes Cluster in ArgoCD
         run: |
-          echo "$ARGOCD_SERVER"
 
-          argocd cluster add external --kubeconfig kubeconfig.json --name $TF_VAR_tenant_name --server $ARGOCD_SERVER --auth-token $ARGOCD_TOKEN
+          argocd cluster list | grep -q "$TF_VAR_tenant_name"
+          if [ $? -ne 0 ]; then
+            echo "Cluster not found, adding to ArgoCD..."
+            argocd cluster add external --kubeconfig kubeconfig.json --name $TF_VAR_tenant_name --server $ARGOCD_SERVER --auth-token $ARGOCD_TOKEN
+          else
+            echo "Cluster $TF_VAR_tenant_name already registered in ArgoCD."
+          fi
 
+          
       - name: Create ArgoCD Project
         run: |
           # Create ArgoCD project
