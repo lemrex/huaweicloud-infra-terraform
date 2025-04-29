@@ -1,32 +1,29 @@
-name: Provision and ArgoCD Setup
+name: Terraform & ArgoCD Cluster Registration, Repository & App Creation
 
 on:
   push:
     branches:
-      - main
-
+      - main        # This will change depending on the used branch
 env:
-  TF_VAR_tenant_name: "customer1"
-  ARGOCD_SERVER: ${{ secrets.ARGOCD_SERVER }}
-  ARGOCD_TOKEN: ${{ secrets.ARGOCD_TOKEN }}
-  ARGO_PWD: ${{ secrets.ARGO_PWD }}
-  GIT_REPO_URL: ${{ secrets.GIT_REPO_URL }}
-  GIT_REPO_BRANCH: ${{ secrets.GIT_REPO_BRANCH }}
+  TF_VAR_tenant_name: "customer1"              # The tenant name will change based on the actual tenant
+  ARGOCD_SERVER: ${{ secrets.ARGOCD_SERVER }}  # ArgoCD server addressss
+  ARGOCD_TOKEN: ${{ secrets.ARGOCD_TOKEN }}    # ArgoCD Admin token
+  ARGO_PWD: ${{ secrets.ARGO_PWD }}            # ArgoCD password 
+  GIT_REPO_URL: ${{ secrets.GIT_REPO_URL }}    # Git repo URL for ArgoCD to sync from
+  GIT_REPO_BRANCH: ${{ secrets.GIT_REPO_BRANCH }}  # Branch to use for ArgoCD application
 
   TF_VAR_access_key: ${{ secrets.ACCESSKEY }}
   TF_VAR_secret_key: ${{ secrets.SECRETACCESSKEY }}
-  TF_VAR_node_password: ${{ secrets.NODE_PASSWORD }}
+  TF_VAR_node_password: ${{ secrets.NODE_PASSWORD }}  
   TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
 
+
 jobs:
-  terraform:
+  create-infrastructure:
     runs-on: ubuntu-latest
 
-    outputs:
-      cluster_id: ${{ steps.output.outputs.cluster_id }}
-
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v3
 
       - name: Set up Terraform
@@ -34,56 +31,46 @@ jobs:
         with:
           terraform_version: 1.9.7
 
-      - name: Terraform Init and Apply
+      - name: Terraform Init
         run: |
+          terraform -v
           terraform init
+          
+          
+      - name: Terraform Apply
+        run: |
           terraform apply -auto-approve
 
+  deploy-to-argocd:
+    runs-on: ubuntu-latest
+    needs:  create-infrastructure
+    steps:
       - name: Authenticate to Huawei Cloud
         uses: huaweicloud/auth-action@v1.0.0
         with:
-          access_key_id: ${{ secrets.ACCESSKEY }}
+          access_key_id: ${{ secrets.ACCESSKEY }} 
           secret_access_key: ${{ secrets.SECRETACCESSKEY }}
           region: 'af-south-1'
+    
 
       - name: Set up KooCLI
         uses: huaweicloud/huaweicloud-cli-action@v1.0.0
 
-      - name: Generate Kubeconfig
-        id: output
+
+      - name: Show Specific Version Info of ECS by KooCLI
         run: |
-          CLUSTER_ID=$(terraform-bin output -raw cluster_id | awk '{print $1}')
-          echo "cluster_id=$CLUSTER_ID" >> "$GITHUB_OUTPUT"
-          hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" \
-            --Content-Type="application/json" \
-            --cluster_id="${CLUSTER_ID}" \
-            --duration=365 > kubeconfig.json
-
-      - name: Upload Kubeconfig Artifact
-        uses: actions/upload-artifact@v3
-        with:
-          name: kubeconfig
-          path: kubeconfig.json
-
-  argocd:
-    runs-on: ubuntu-latest
-    needs: terraform
-
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v3
-
-      - name: Download Kubeconfig
-        uses: actions/download-artifact@v3
-        with:
-          name: kubeconfig
-
+          CLUSTER_ID=$(terraform-bin output -raw cluster_id |awk '{print $1}')
+          echo "$CLUSTER_ID"
+          echo "Running command: hcloud CCE CreateKubernetesClusterCert --cli-region='af-south-1' --Content-Type='application/json' --cluster_id="${CLUSTER_ID}" --duration=365"
+          hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type="application/json" --cluster_id="${CLUSTER_ID}" --duration=365 > kubeconfig.json
+         
+        
       - name: Install ArgoCD CLI
         run: |
           curl -sSL -o argocd-linux-amd64 https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
           sudo install -m 555 argocd-linux-amd64 /usr/local/bin/argocd
           rm argocd-linux-amd64
-
+          
       - name: Login to ArgoCD
         run: |
           argocd login $ARGOCD_SERVER \
@@ -96,26 +83,29 @@ jobs:
         run: |
           argocd cluster list | grep -q "$TF_VAR_tenant_name"
           if [ $? -ne 0 ]; then
-            echo "Cluster not found, adding..."
+            echo "Cluster not found, adding to ArgoCD..."
             argocd cluster add external --kubeconfig kubeconfig.json --name $TF_VAR_tenant_name --server $ARGOCD_SERVER --auth-token $ARGOCD_TOKEN
           else
-            echo "Cluster already registered."
+            echo "Cluster $TF_VAR_tenant_name already registered in ArgoCD."
           fi
-
+          
       - name: Create ArgoCD Project
         run: |
+          # Create ArgoCD project
           argocd proj create $TF_VAR_tenant_name \
-            --description "Project for $TF_VAR_tenant_name"
+            --description "This project belongs to $TF_VAR_tenant_name" \
 
-      - name: Register Git Repository
+      - name: Register Git Repository in ArgoCD
         run: |
+          # Add the Git repository to ArgoCD
           argocd repo add $GIT_REPO_URL \
             --name my-repo \
             --type git \
             --insecure-ignore-host-key
-
-      - name: Create and Sync ArgoCD Application
+            
+      - name: Create ArgoCD Application
         run: |
+          # Create the ArgoCD application from the Git repository
           argocd app create $TF_VAR_tenant_name \
             --repo $GIT_REPO_URL \
             --path ./man \
@@ -124,4 +114,6 @@ jobs:
             --revision $GIT_REPO_BRANCH \
             --sync-policy automated \
             --sync-option Prune=true
+          
+          # Sync the application to apply the resources
           argocd app sync $TF_VAR_tenant_name
