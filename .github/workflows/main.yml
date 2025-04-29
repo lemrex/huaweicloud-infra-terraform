@@ -108,7 +108,7 @@ jobs:
           # Create the ArgoCD application from the Git repository
           argocd app create $TF_VAR_tenant_name \
             --repo $GIT_REPO_URL \
-            --path ./manifest \
+            --path ./man \
             --dest-name $TF_VAR_tenant_name \
             --dest-namespace default \
             --revision $GIT_REPO_BRANCH \
