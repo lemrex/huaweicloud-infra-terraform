@@ -56,11 +56,19 @@ jobs:
       - name: Set up KooCLI
         uses: huaweicloud/huaweicloud-cli-action@v1.0.0
 
-      - name: Show Full Command Before Execution
+      - name: Set Cluster ID Variable
         run: |
           CLUSTER_ID=$(terraform output -raw cluster_id | sed 's/::debug::.*//')
-          echo "$CLUSTER_ID"
+          echo "CLUSTER_ID is: $CLUSTER_ID"
+      
+      - name: Show Full Command Before Execution
+        run: |
           echo "Full command to run: hcloud CCE CreateKubernetesClusterCert --cli-region='af-south-1' --Content-Type='application/json' --cluster_id=$CLUSTER_ID --duration=365"
+      
+      - name: Show Specific Version Info of ECS by KooCLI
+        run: |
+          echo "Running command: hcloud CCE CreateKubernetesClusterCert --cli-region='af-south-1' --Content-Type='application/json' --cluster_id=$CLUSTER_ID --duration=365"
+          hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type="application/json" --cluster_id=$CLUSTER_ID --duration=365
 
       - name: Show Specific Version Info of ECS by KooCLI
         run: |
