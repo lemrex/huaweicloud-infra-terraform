@@ -59,7 +59,7 @@ jobs:
 
       # - name: Get Cluster Certificate
       #   run: |
-      #     CLUSTER_ID=$(terraform output -raw cluster_id | sed 's/::debug::.*//')
+      #     CLUSTER_ID=$(terraform output -raw cluster_id | sed 's/.*\([a-f0-9-]\{36\}\).*/\1/' | tr -d '\n\r')
       #     echo "CLUSTER_ID=${CLUSTER_ID}" >> $GITHUB_ENV
       #     echo "Running command..."
       #     hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type='application/json' --cluster_id="$CLUSTER_ID" --duration=365
@@ -75,7 +75,7 @@ jobs:
 
       - name: Show Specific Version Info of ECS by KooCLI
         run: |
-          CLUSTER_ID=$(terraform output -raw cluster_id | sed 's/.*\([a-f0-9-]\{36\}\).*/\1/' | tr -d '\n\r')
+          CLUSTER_ID=$(terraform output -raw cluster_id | sed 's/::debug::.*//')
           echo "Cluster ID: ${CLUSTER_ID}"
           echo "Running command: hcloud CCE CreateKubernetesClusterCert --cli-region='af-south-1' --Content-Type='application/json' --cluster_id="${CLUSTER_ID}" --duration=365"
          
