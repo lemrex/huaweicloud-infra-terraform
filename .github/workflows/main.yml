@@ -11,7 +11,7 @@ jobs:
 
     env:
       TF_VAR_tenant_name: "customer1"
-      ARGOCD_SERVER: ${{ secrets.ARGOCD_SERVER }}  # ArgoCD server address
+      ARGOCD_SERVER: ${{ secrets.ARGOCD_SERVER }}  # ArgoCD server addresss
       ARGOCD_TOKEN: ${{ secrets.ARGOCD_TOKEN }}    # ArgoCD Admin token
       GIT_REPO_URL: ${{ secrets.GIT_REPO_URL }}    # Git repo URL for ArgoCD to sync from
       GIT_REPO_BRANCH: ${{ secrets.GIT_REPO_BRANCH }}  # Branch to use for ArgoCD application
