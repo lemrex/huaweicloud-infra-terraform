@@ -42,8 +42,10 @@ jobs:
       - name: Terraform Apply
         run: |
           terraform apply -auto-approve
-          CLUSTER_ID=$(terraform output -raw cluster_id | tail -n 1)
+          CLUSTER_ID=$(terraform output -raw cluster_id |awk '{print $1}')
           echo "$CLUSTER_ID"
+     
+
 
       - name: Authenticate to Huawei Cloud
         uses: huaweicloud/auth-action@v1.0.0
