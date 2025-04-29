@@ -42,7 +42,7 @@ jobs:
       - name: Terraform Apply
         run: |
           terraform apply -auto-approve
-          CLUSTER_ID=$(terraform output -raw cluster_id |awk '{print $1}')
+          CLUSTER_ID=$(terraform-bin output -raw cluster_id |awk '{print $1}')
           echo "$CLUSTER_ID"
      
 
