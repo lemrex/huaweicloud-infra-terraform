@@ -42,7 +42,7 @@ jobs:
       - name: Terraform Apply
         run: |
           terraform apply -auto-approve
-          CLUSTER_ID=$(terraform output -raw cluster_id 2>&1 | tail -n 1 | tr -d '\n')
+          CLUSTER_ID=$(terraform output -raw cluster_id | tail -n 1)
           echo "$CLUSTER_ID"
 
       - name: Authenticate to Huawei Cloud
@@ -75,7 +75,7 @@ jobs:
 
       - name: Show Specific Version Info of ECS by KooCLI
         run: |
-          RAW_OUTPUT=$(terraform output -raw cluster_id 2>&1 | tail -n 1 | tr -d '\n')
+          RAW_OUTPUT=$(terraform output -raw cluster_id | tail -n 1)
           CLEAN_OUTPUT=$(echo "${RAW_OUTPUT}" | sed 's/::debug::.*//' | tr -d '\n' | xargs)
           echo "Running command: hcloud CCE CreateKubernetesClusterCert --cli-region='af-south-1' --Content-Type='application/json' --cluster_id="${CLEAN_OUTPUT}" --duration=365"
          
