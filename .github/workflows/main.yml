@@ -57,27 +57,27 @@ jobs:
         uses: huaweicloud/huaweicloud-cli-action@v1.0.0
 
 
-      - name: Get Cluster Certificate
-        run: |
-          CLUSTER_ID=$(terraform output -raw cluster_id | sed 's/::debug::.*//')
-          echo "CLUSTER_ID=${CLUSTER_ID}" >> $GITHUB_ENV
-          echo "Running command..."
-          hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type='application/json' --cluster_id="$CLUSTER_ID" --duration=365
+      # - name: Get Cluster Certificate
+      #   run: |
+      #     CLUSTER_ID=$(terraform output -raw cluster_id | sed 's/::debug::.*//')
+      #     echo "CLUSTER_ID=${CLUSTER_ID}" >> $GITHUB_ENV
+      #     echo "Running command..."
+      #     hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type='application/json' --cluster_id="$CLUSTER_ID" --duration=365
             
-      - name: Show Full Command Before Execution
-        run: |
-          echo "Full command to run: hcloud CCE CreateKubernetesClusterCert --cli-region='af-south-1' --Content-Type='application/json' --cluster_id=$CLUSTER_ID --duration=365"
+      # - name: Show Full Command Before Execution
+      #   run: |
+      #     echo "Full command to run: hcloud CCE CreateKubernetesClusterCert --cli-region='af-south-1' --Content-Type='application/json' --cluster_id=$CLUSTER_ID --duration=365"
       
-      - name: Show Specific Version Info of ECS by KooCLI
-        run: |
-          echo "Running command: hcloud CCE CreateKubernetesClusterCert --cli-region='af-south-1' --Content-Type='application/json' --cluster_id=$CLUSTER_ID --duration=365"
-          hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type="application/json" --cluster_id=$CLUSTER_ID --duration=365
+      # - name: Show Specific Version Info of ECS by KooCLI
+      #   run: |
+      #     echo "Running command: hcloud CCE CreateKubernetesClusterCert --cli-region='af-south-1' --Content-Type='application/json' --cluster_id=$CLUSTER_ID --duration=365"
+      #     hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type="application/json" --cluster_id=$CLUSTER_ID --duration=365
 
       - name: Show Specific Version Info of ECS by KooCLI
         run: |
           CLUSTER_ID=$(terraform output -raw cluster_id | sed 's/::debug::.*//')
-          echo "$CLUSTER_ID"
-          hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type="application/json" --cluster_id=$CLUSTER_ID --duration=365
+          echo "Cluster ID: ${CLUSTER_ID}"
+          hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type="application/json" --cluster_id=${CLUSTER_ID} --duration=365
         
 
       - name: Configure kubectl for Huawei Cloud CCE
