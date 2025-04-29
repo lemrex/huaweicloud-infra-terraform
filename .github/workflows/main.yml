@@ -39,7 +39,7 @@ jobs:
           
       - name: Terraform Apply
         run: |
-          terraform delete -auto-approve
+          terraform destroy -auto-approve
 
   deploy-to-argocd:
     runs-on: ubuntu-latest
