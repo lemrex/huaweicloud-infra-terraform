@@ -80,6 +80,7 @@ jobs:
           CLUSTER_ID=$(terraform-bin output -raw cluster_id |awk '{print $1}')
           echo "$CLUSTER_ID"
           echo "Running command: hcloud CCE CreateKubernetesClusterCert --cli-region='af-south-1' --Content-Type='application/json' --cluster_id="${CLUSTER_ID}" --duration=365"
+          hcloud CCE CreateKubernetesClusterCert --cli-region="af-south-1" --Content-Type="application/json" --cluster_id="${CLUSTER_ID}" --duration=365 > kubeconfig.json
          
         
 
