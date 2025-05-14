@@ -22,7 +22,7 @@ jobs:
           component_name: "date"
           version: "1.0.2"
           accessKey: ${{ secrets.ACCESSKEY }}
-          secretKey: ${{ secrets.SECRETKEY }}
+          secretKey: ${{ secrets.SECRETACCESSKEY }}
           region: "af-south-1"
           swr_organization: "ralf"
           swr_repository: "date"
