@@ -13,7 +13,7 @@ jobs:
         uses: actions/checkout@v3
 
       - name: Deploy Component
-        uses: lemrex/cae2@v19
+        uses: lemrex/Triggers-CAE-upgrade-on-image-push@v1.0.0
         with:
           project_id: "eecc7ec81ad346adbcde0a07fa343cb0"
           enterprise_project_id: "3e7cb44b-4b49-43b5-93df-d78f8a24e2dc"
@@ -26,5 +26,5 @@ jobs:
           region: "af-south-1"
           swr_organization: "ralf"
           swr_repository: "date"
-          image_tag: "a8ea3d80c24ad22c02ed53e0bdf431a9c6649d61"
+          image_tag: "fc566c52ad2d6fcb2b954aef53dca4e4f83a4813"
       
