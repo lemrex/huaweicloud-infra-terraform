@@ -1,0 +1,30 @@
+name: Deploy to Huawei Cloud CAE
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v3
+
+      - name: Deploy Component
+        uses: lemrex/cae2@v4
+        with:
+          project_id: "eecc7ec81ad346adbcde0a07fa343cb0"
+          enterprise_project_id: "3e7cb44b-4b49-43b5-93df-d78f8a24e2dc"
+          environment_name: "demo"
+          app_name: "test"
+          component_name: "date"
+          version: "1.0.2"
+          accessKey: ${{ secrets.ACCESSKEY }}
+          secretKey: ${{ secrets.SECRETKEY }}
+          region: "af-south-1"
+          swr_organization: "ralf"
+          swr_repository: "date"
+          image_tag: "ecefb4a91dabb7356a7aafff14699735ecca8088"
+      
