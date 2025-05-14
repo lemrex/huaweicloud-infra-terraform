@@ -13,7 +13,7 @@ jobs:
         uses: actions/checkout@v3
 
       - name: Deploy Component
-        uses: lemrex/cae2@v14
+        uses: lemrex/cae2@v15
         with:
           project_id: "eecc7ec81ad346adbcde0a07fa343cb0"
           enterprise_project_id: "3e7cb44b-4b49-43b5-93df-d78f8a24e2dc"
