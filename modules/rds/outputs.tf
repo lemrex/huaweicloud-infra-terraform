@@ -10,5 +10,5 @@ output "private_ips" {
 
 output "public_ip" {
   description = "Public IP bound to the RDS instance, or null if none"
-  value       = try(huaweicloud_vpc_eip.rds[0].address, null)
+  value       = var.bind_eip ? var.eip_address : null
 }

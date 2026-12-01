@@ -1,11 +1,11 @@
 output "vpc_id" {
   description = "ID of the VPC"
-  value       = module.network.vpc_id
+  value       = module.vpc.vpc_id
 }
 
 output "subnet_ids" {
   description = "Subnet IDs, keyed by subnet key"
-  value       = module.network.subnet_ids
+  value       = module.subnet.subnet_ids
 }
 
 output "cluster_id" {
@@ -91,4 +91,19 @@ output "obs_bucket_domain_name" {
 output "kafka_connect_address" {
   description = "Kafka broker connection address(es)"
   value       = module.kafka.connect_address
+}
+
+output "nat_eip_address" {
+  description = "Public IP used by the NAT gateway for outbound traffic"
+  value       = module.eip["nat"].address
+}
+
+output "security_group_ids" {
+  description = "Security group IDs, keyed by name"
+  value       = { for k, sg in module.security_group : sg.name => sg.id }
+}
+
+output "eip_addresses" {
+  description = "All public IPs in the stack, keyed by owner (cce, elb, nat, rds, ecs)"
+  value       = { for k, e in module.eip : k => e.address }
 }

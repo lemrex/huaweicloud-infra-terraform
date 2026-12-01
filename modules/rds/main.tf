@@ -25,28 +25,12 @@ resource "huaweicloud_rds_instance" "rds" {
 #+------------------------------------------------+
 #|      PUBLIC IP (OPTIONAL - off by default)     |
 #+------------------------------------------------+
-# Only created when var.eip is set. Use this ONLY if the RDS instance must be
-# reachable from the internet; leave var.eip = null to keep it private.
-
-# Creating the EIP
-resource "huaweicloud_vpc_eip" "rds" {
-  count = var.eip == null ? 0 : 1
-
-  publicip {
-    type = var.eip.eip_type
-  }
-
-  bandwidth {
-    name        = var.eip.bandwidth_name
-    size        = var.eip.bandwidth_size
-    share_type  = var.eip.bandwidth_share_type
-    charge_mode = var.eip.bandwidth_charge_mode
-  }
-}
+# Only when bind_eip = true. The EIP itself comes from the eip module. Use this
+# ONLY if the RDS instance must be reachable from the internet.
 
 # Querying the private network port of the RDS DB instance
 data "huaweicloud_networking_port" "rds_port" {
-  count = var.eip == null ? 0 : 1
+  count = var.bind_eip ? 1 : 0
 
   network_id = var.subnet_id
   fixed_ip   = huaweicloud_rds_instance.rds.private_ips[0]
@@ -54,8 +38,8 @@ data "huaweicloud_networking_port" "rds_port" {
 
 # Binding the EIP to the RDS port
 resource "huaweicloud_vpc_eip_associate" "rds" {
-  count = var.eip == null ? 0 : 1
+  count = var.bind_eip ? 1 : 0
 
-  public_ip = huaweicloud_vpc_eip.rds[0].address
+  public_ip = var.eip_address
   port_id   = data.huaweicloud_networking_port.rds_port[0].id
 }

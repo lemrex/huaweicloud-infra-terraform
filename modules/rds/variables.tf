@@ -104,32 +104,20 @@ variable "security_group_id" {
 #+------------------------------------------------+
 #|            PUBLIC IP (OPTIONAL)                |
 #+------------------------------------------------+
-variable "eip" {
-  description = <<-EOT
-    OPTIONAL. Set only if you want to bind a public IP to the RDS instance.
-    Leave null (default) to keep the database private.
-  EOT
-  type = object({
-    eip_type              = string
-    bandwidth_name        = string
-    bandwidth_size        = number
-    bandwidth_share_type  = optional(string, "PER")
-    bandwidth_charge_mode = optional(string, "traffic")
-  })
-  default = null
+
+variable "bind_eip" {
+  description = "OPTIONAL. Bind a public IP (eip_address) to the RDS instance. Default false = private."
+  type        = bool
+  default     = false
+}
+
+variable "eip_address" {
+  description = "Public IP from the eip module. Required when bind_eip = true."
+  type        = string
+  default     = null
 
   validation {
-    condition     = var.eip == null ? true : (var.eip.bandwidth_size >= 1 && var.eip.bandwidth_size <= 2000)
-    error_message = "eip.bandwidth_size must be between 1 and 2000 Mbit/s."
-  }
-
-  validation {
-    condition     = var.eip == null ? true : contains(["PER", "WHOLE"], var.eip.bandwidth_share_type)
-    error_message = "eip.bandwidth_share_type must be PER or WHOLE."
-  }
-
-  validation {
-    condition     = var.eip == null ? true : contains(["traffic", "bandwidth"], var.eip.bandwidth_charge_mode)
-    error_message = "eip.bandwidth_charge_mode must be traffic or bandwidth."
+    condition     = var.bind_eip ? var.eip_address != null : true
+    error_message = "eip_address is required when bind_eip = true."
   }
 }

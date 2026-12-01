@@ -145,30 +145,25 @@ variable "security_group_ids" {
   }
 }
 
-variable "eip" {
-  description = "Public IP for the instance. Leave null for no public IP."
-  type = object({
-    eip_type              = string
-    bandwidth_name        = string
-    bandwidth_size        = number
-    bandwidth_share_type  = optional(string, "PER")
-    bandwidth_charge_mode = optional(string, "traffic")
-  })
-  default = null
-
-  validation {
-    condition     = var.eip == null ? true : contains(["PER", "WHOLE"], var.eip.bandwidth_share_type)
-    error_message = "eip.bandwidth_share_type must be PER or WHOLE."
-  }
-
-  validation {
-    condition     = var.eip == null ? true : contains(["traffic", "bandwidth"], var.eip.bandwidth_charge_mode)
-    error_message = "eip.bandwidth_charge_mode must be traffic or bandwidth."
-  }
-}
-
 variable "tags" {
-  description = "Tags applied to the instance and its EIP"
+  description = "Tags applied to the instance"
   type        = map(string)
   default     = {}
+}
+
+variable "bind_eip" {
+  description = "Bind a public IP (eip_address) to the instance. Default false = private."
+  type        = bool
+  default     = false
+}
+
+variable "eip_address" {
+  description = "Public IP from the eip module. Required when bind_eip = true."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.bind_eip ? var.eip_address != null : true
+    error_message = "eip_address is required when bind_eip = true."
+  }
 }

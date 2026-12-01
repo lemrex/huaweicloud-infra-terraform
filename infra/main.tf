@@ -12,6 +12,90 @@ locals {
   # central: the CCE cluster control plane. Any AZ except az[0].
   central_az = coalesce(var.central_availability_zone, local.az_names[1])
 
+  # Shared by RDS and Kafka
+  data_sg_id = module.security_group["data"].id
+
+  # Every EIP in the stack. Only the CCE API server uses regional BGP;
+  # all others use the edge-zone line. RDS/ECS EIPs are optional.
+  eips = merge(
+    {
+      cce = {
+        eip_type              = var.cluster_eip_type
+        bandwidth_name        = var.cluster_bandwidth_name
+        bandwidth_size        = var.cluster_bandwidth_size
+        bandwidth_share_type  = var.cluster_bandwidth_share_type
+        bandwidth_charge_mode = var.cluster_bandwidth_charge_mode
+        tags                  = var.cluster_tags
+      }
+      elb = {
+        eip_type              = var.edge_eip_type
+        bandwidth_name        = var.elb_bandwidth_name
+        bandwidth_size        = var.elb_bandwidth_size
+        bandwidth_share_type  = var.elb_bandwidth_share_type
+        bandwidth_charge_mode = var.elb_bandwidth_charge_mode
+        tags                  = {}
+      }
+      nat = {
+        eip_type              = var.edge_eip_type
+        bandwidth_name        = var.nat_bandwidth_name
+        bandwidth_size        = var.nat_bandwidth_size
+        bandwidth_share_type  = "PER"
+        bandwidth_charge_mode = "traffic"
+        tags                  = {}
+      }
+    },
+    var.rds_eip_bandwidth_size == null ? {} : {
+      rds = {
+        eip_type              = var.edge_eip_type
+        bandwidth_name        = "bandwidth-${var.rds_name}"
+        bandwidth_size        = var.rds_eip_bandwidth_size
+        bandwidth_share_type  = "PER"
+        bandwidth_charge_mode = "traffic"
+        tags                  = {}
+      }
+    },
+    var.ecs_eip_bandwidth_size == null ? {} : {
+      ecs = {
+        eip_type              = var.edge_eip_type
+        bandwidth_name        = "bandwidth-${var.ecs_name}"
+        bandwidth_size        = var.ecs_eip_bandwidth_size
+        bandwidth_share_type  = "PER"
+        bandwidth_charge_mode = "traffic"
+        tags                  = {}
+      }
+    },
+  )
+
+  # Security groups: data tier (RDS, Kafka) and ECS.
+  security_groups = {
+    data = {
+      name        = var.data_security_group_name
+      description = "Data tier (RDS, Kafka) - access from inside the VPC"
+      rules = [
+        for name, p in var.data_security_group_ports : {
+          direction        = "ingress"
+          protocol         = "tcp"
+          port_range_min   = p.port_min
+          port_range_max   = p.port_max
+          remote_ip_prefix = var.vpc_cidr
+        }
+      ]
+    }
+    ecs = {
+      name        = var.ecs_security_group_name
+      description = "ECS instance"
+      rules = [
+        for r in var.ecs_ingress_rules : {
+          direction        = "ingress"
+          protocol         = r.protocol
+          port_range_min   = r.port_min
+          port_range_max   = r.port_max
+          remote_ip_prefix = r.remote_ip_prefix
+        }
+      ]
+    }
+  }
+
   subnets = {
     for key, subnet in var.subnets : key => merge(subnet, {
       availability_zone = key == "central" ? local.central_az : local.primary_az
@@ -20,36 +104,66 @@ locals {
 }
 
 #+------------------------------------------------+
-#|                  NETWORK                       |
+#|                     VPC                        |
 #+------------------------------------------------+
-module "network" {
-  source = "../modules/network"
+module "vpc" {
+  source = "../modules/vpc"
 
   vpc_name = var.vpc_name
   vpc_cidr = var.vpc_cidr
-  subnets  = local.subnets
+}
 
-  security_groups = {
-    (var.db_security_group_name) = {
-      description = "Data-tier access (database, Kafka) from inside the VPC"
-      rules = [
-        {
-          direction        = "ingress"
-          protocol         = "tcp"
-          port_range_min   = var.db_port
-          port_range_max   = var.db_port
-          remote_ip_prefix = var.vpc_cidr
-        },
-        {
-          direction        = "ingress"
-          protocol         = "tcp"
-          port_range_min   = 9092
-          port_range_max   = 9095
-          remote_ip_prefix = var.vpc_cidr
-        },
-      ]
-    }
-  }
+#+------------------------------------------------+
+#|                   SUBNETS                      |
+#+------------------------------------------------+
+module "subnet" {
+  source = "../modules/subnet"
+
+  vpc_id  = module.vpc.vpc_id
+  subnets = local.subnets
+}
+
+#+------------------------------------------------+
+#|                     EIPs                       |
+#+------------------------------------------------+
+module "eip" {
+  source   = "../modules/eip"
+  for_each = local.eips
+
+  eip_type              = each.value.eip_type
+  bandwidth_name        = each.value.bandwidth_name
+  bandwidth_size        = each.value.bandwidth_size
+  bandwidth_share_type  = each.value.bandwidth_share_type
+  bandwidth_charge_mode = each.value.bandwidth_charge_mode
+  tags                  = each.value.tags
+}
+
+#+------------------------------------------------+
+#|                 NAT GATEWAY                    |
+#+------------------------------------------------+
+module "nat" {
+  source = "../modules/nat"
+
+  nat_name  = var.nat_gateway_name
+  spec      = var.nat_gateway_spec
+  vpc_id    = module.vpc.vpc_id
+  subnet_id = module.subnet.subnet_ids[var.nat_gateway_subnet_key]
+  eip_id    = module.eip["nat"].id
+
+  # Outbound internet for these subnets (one SNAT rule each)
+  snat_subnet_ids = { for k in var.nat_snat_subnet_keys : k => module.subnet.subnet_ids[k] }
+}
+
+#+------------------------------------------------+
+#|               SECURITY GROUPS                  |
+#+------------------------------------------------+
+module "security_group" {
+  source   = "../modules/security-group"
+  for_each = local.security_groups
+
+  name        = each.value.name
+  description = each.value.description
+  rules       = each.value.rules
 }
 
 #+------------------------------------------------+
@@ -59,18 +173,12 @@ module "cce" {
   source = "../modules/cce"
 
   # Cluster networking -> central subnet
-  vpc_id         = module.network.vpc_id
-  subnet_id      = module.network.subnet_ids["central"]
-  ipv4_subnet_id = module.network.subnet_ipv4_ids["central"]
+  vpc_id         = module.vpc.vpc_id
+  subnet_id      = module.subnet.subnet_ids["central"]
+  ipv4_subnet_id = module.subnet.subnet_ipv4_ids["central"]
 
-  # Cluster API server EIP -> regional BGP (not the edge zone)
-  eip_type       = var.cluster_eip_type
-  bandwidth_name = var.cluster_bandwidth_name
-  bandwidth_size = var.cluster_bandwidth_size
-  tags           = var.cluster_tags
-
-  bandwidth_share_type  = var.cluster_bandwidth_share_type
-  bandwidth_charge_mode = var.cluster_bandwidth_charge_mode
+  # Cluster API server public IP (regional BGP)
+  eip_address = module.eip["cce"].address
 
   # Cluster
   cce_cluster_name   = var.cce_cluster_name
@@ -83,8 +191,8 @@ module "cce" {
   # Partition -> az[0], compute subnet
   iec_availability_zone          = local.primary_az
   iec_partition_border_group     = var.iec_partition_border_group
-  partition_subnet_id            = module.network.subnet_ids["compute"]
-  partition_container_subnet_ids = [module.network.subnet_ipv4_ids["compute"]]
+  partition_subnet_id            = module.subnet.subnet_ids["compute"]
+  partition_container_subnet_ids = [module.subnet.subnet_ipv4_ids["compute"]]
 
   # Node pool -> az[0] (via iec_availability_zone)
   node_pool_name = var.node_pool_name
@@ -123,16 +231,13 @@ module "rds" {
 
   # az[0], data subnet
   availability_zone = local.primary_az
-  vpc_id            = module.network.vpc_id
-  subnet_id         = module.network.subnet_ids["data"]
-  security_group_id = module.network.security_group_ids[var.db_security_group_name]
+  vpc_id            = module.vpc.vpc_id
+  subnet_id         = module.subnet.subnet_ids["data"]
+  security_group_id = local.data_sg_id
 
-  # OPTIONAL public IP on the edge-zone line; null bandwidth = private only
-  eip = var.rds_eip_bandwidth_size == null ? null : {
-    eip_type       = var.edge_eip_type
-    bandwidth_name = "bandwidth-${var.rds_name}"
-    bandwidth_size = var.rds_eip_bandwidth_size
-  }
+  # OPTIONAL public IP; null rds_eip_bandwidth_size = private only
+  bind_eip    = var.rds_eip_bandwidth_size != null
+  eip_address = try(module.eip["rds"].address, null)
 }
 
 #+------------------------------------------------+
@@ -150,10 +255,10 @@ module "redis" {
   engine_version = var.redis_engine_version
   charging_mode  = var.redis_charging_mode
 
-  # az[0], data subnet
+  # az[0], data subnet (DCS Redis does not use security groups)
   availability_zones = [local.primary_az]
-  vpc_id             = module.network.vpc_id
-  subnet_id          = module.network.subnet_ids["data"]
+  vpc_id             = module.vpc.vpc_id
+  subnet_id          = module.subnet.subnet_ids["data"]
 }
 
 #+------------------------------------------------+
@@ -162,21 +267,17 @@ module "redis" {
 module "elb" {
   source = "../modules/elb"
 
-  elb_name       = var.elb_name
-  eip_type       = var.edge_eip_type
-  bandwidth_name = var.elb_bandwidth_name
-  bandwidth_size = var.elb_bandwidth_size
+  elb_name = var.elb_name
+  eip_id   = module.eip["elb"].id
 
-  bandwidth_share_type  = var.elb_bandwidth_share_type
-  bandwidth_charge_mode = var.elb_bandwidth_charge_mode
   autoscaling_enabled   = var.elb_autoscaling_enabled
   l4_flavor_id          = var.elb_l4_flavor_id
   l7_flavor_id          = var.elb_l7_flavor_id
 
   # az[0], network subnet
   availability_zone = [local.primary_az]
-  vpc_id            = module.network.vpc_id
-  ipv4_subnet_id    = module.network.subnet_ipv4_ids["network"]
+  vpc_id            = module.vpc.vpc_id
+  ipv4_subnet_id    = module.subnet.subnet_ipv4_ids["network"]
 
   # Network (L4) + Application (L7) flavors, preferring the edge site's flavors
   flavor_public_border_group = var.iec_partition_border_group
@@ -199,17 +300,14 @@ module "ecs" {
   data_disks                  = var.ecs_data_disks
   delete_disks_on_termination = var.ecs_delete_disks_on_termination
 
-  # Local (edge) zone az[0], compute subnet, existing security group
+  # Local (edge) zone az[0], compute subnet, ECS security group
   availability_zone  = local.primary_az
-  subnet_id          = module.network.subnet_ids["compute"]
-  security_group_ids = [module.network.security_group_ids[var.db_security_group_name]]
+  subnet_id          = module.subnet.subnet_ids["compute"]
+  security_group_ids = [module.security_group["ecs"].id]
 
-  # Optional public IP on the edge-zone line; null bandwidth = no public IP
-  eip = var.ecs_eip_bandwidth_size == null ? null : {
-    eip_type       = var.edge_eip_type
-    bandwidth_name = "bandwidth-${var.ecs_name}"
-    bandwidth_size = var.ecs_eip_bandwidth_size
-  }
+  # OPTIONAL public IP; null ecs_eip_bandwidth_size = private only
+  bind_eip    = var.ecs_eip_bandwidth_size != null
+  eip_address = try(module.eip["ecs"].address, null)
 }
 
 #+------------------------------------------------+
@@ -250,9 +348,9 @@ module "kafka" {
 
   # az[0], data subnet, data-tier security group
   availability_zones = [local.primary_az]
-  vpc_id             = module.network.vpc_id
-  subnet_id          = module.network.subnet_ids["data"]
-  security_group_id  = module.network.security_group_ids[var.db_security_group_name]
+  vpc_id             = module.vpc.vpc_id
+  subnet_id          = module.subnet.subnet_ids["data"]
+  security_group_id  = local.data_sg_id
 }
 
 #+------------------------------------------------+

@@ -1,25 +1,9 @@
-# Creating EIP for the k8s Cluster API server
-resource "huaweicloud_vpc_eip" "cluster_bandwidth" {
-  publicip {
-    type = var.eip_type
-  }
-
-  bandwidth {
-    name        = var.bandwidth_name
-    size        = var.bandwidth_size
-    share_type  = var.bandwidth_share_type
-    charge_mode = var.bandwidth_charge_mode
-  }
-
-  tags = var.tags
-}
-
 resource "huaweicloud_cce_cluster" "cluster" {
   name                         = var.cce_cluster_name
   flavor_id                    = var.cce_cluster_flavor
   vpc_id                       = var.vpc_id
   subnet_id                    = var.subnet_id
-  eip                          = huaweicloud_vpc_eip.cluster_bandwidth.address
+  eip                          = var.eip_address
   container_network_type       = var.container_network_type
   enable_distribute_management = var.enable_distribute_management
   eni_subnet_id                = join(",", [var.ipv4_subnet_id])

@@ -43,6 +43,37 @@ subnets = {
 central_availability_zone = null
 
 #+------------------------------------------------+
+#|                 NAT GATEWAY                    |
+#+------------------------------------------------+
+# Gateway sits in the network subnet; listed subnets get outbound internet (SNAT).
+# The NAT EIP uses edge_eip_type.
+nat_gateway_name       = "nat-staging"
+nat_gateway_spec       = "1" # 1 small, 2 medium, 3 large, 4 extra-large
+nat_gateway_subnet_key = "network"
+nat_snat_subnet_keys   = ["compute", "data", "network"]
+nat_bandwidth_name     = "bandwidth-nat-staging"
+nat_bandwidth_size     = 10
+
+#+------------------------------------------------+
+#|               SECURITY GROUPS                  |
+#+------------------------------------------------+
+# Data tier: RDS and Kafka share one group (ports open to the VPC CIDR only).
+# Redis (DCS) does not use security groups.
+# The name is unchanged from the old db group, so the existing group is kept.
+data_security_group_name = "sg-db-staging"
+data_security_group_ports = {
+  mysql = { port_min = 3306, port_max = 3306 }
+  kafka = { port_min = 9092, port_max = 9095 }
+}
+
+# ECS: its own group. SSH is open to the VPC only - add your office/VPN IP
+# (e.g. "203.0.113.10/32") to reach it through its public IP. Avoid 0.0.0.0/0.
+ecs_security_group_name = "sg-ecs-staging"
+ecs_ingress_rules = [
+  { protocol = "tcp", port_min = 22, port_max = 22, remote_ip_prefix = "10.0.0.0/16" },
+]
+
+#+------------------------------------------------+
 #|                  EIP TYPES                     |
 #+------------------------------------------------+
 # Only the CCE API server EIP uses regional BGP; every other EIP uses the edge-zone line.
@@ -82,8 +113,6 @@ rds_volume_size = 40
 
 # OPTIONAL: set a number (Mbit/s) only if the RDS instance needs a public IP; null = private only.
 rds_eip_bandwidth_size = 5
-db_security_group_name = "sg-db-staging"
-db_port                = 3306
 
 #+------------------------------------------------+
 #|              CACHE (REDIS)   -> az[0], data    |

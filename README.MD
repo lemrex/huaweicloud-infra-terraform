@@ -10,7 +10,11 @@ It creates a VPC with four subnets, a CCE (Kubernetes) cluster with an edge node
 
 | Resource | Module | Zone | Subnet |
 |---|---|---|---|
-| VPC `10.0.0.0/16` | `network` | — | — |
+| VPC `10.0.0.0/16` | `vpc` | — | — |
+| Subnets (central, compute, data, network) | `subnet` | see below | — |
+| NAT gateway | `nat` | az[0] (edge) | `network` |
+| Public IPs (EIPs) | `eip` | — | — |
+| Security groups (data, ecs) | `security-group` | — | — |
 | CCE cluster (control plane) | `cce` | **central AZ** (any AZ except az[0]) | `central` 10.0.0.0/24 |
 | CCE partition and node pool | `cce` | az[0] (edge) | `compute` 10.0.1.0/24 |
 | ECS instance | `ecs` | az[0] (edge) | `compute` |
@@ -26,9 +30,11 @@ It creates a VPC with four subnets, a CCE (Kubernetes) cluster with an edge node
 - **Public IP types (EIPs):**
   - Only the **CCE API server** EIP uses `5_bgp`.
   - Every other EIP uses the edge line `5_bgp-af-south-1-los1a`.
-- **Security group:** one data-tier security group (`sg-db-staging`) allows these ports from inside the VPC only (`10.0.0.0/16`):
-  - **3306:** MySQL
-  - **9092-9095:** Kafka
+- **Security groups:**
+  - **Data tier (`sg-db-staging`):** shared by RDS and Kafka. It allows these ports from inside the VPC only (`10.0.0.0/16`): 3306 (MySQL) and 9092-9095 (Kafka).
+  - **Redis:** DCS Redis does not use security groups. Anything inside the VPC can reach it on 6379, and it uses a password if `TF_VAR_redis_password` is set.
+  - **ECS (`sg-ecs-staging`):** the ECS instance's own group. By default it allows SSH (22) from inside the VPC only.
+- **NAT gateway (`nat-staging`):** attached to the `network` subnet. The `compute`, `data` and `network` subnets get outbound internet through it (one SNAT rule each), using an EIP on the edge line.
 
 ---
 
@@ -47,17 +53,25 @@ It creates a VPC with four subnets, a CCE (Kubernetes) cluster with an edge node
 │   ├── moved.tf              # State moves from the old vpc/subnet modules
 │   └── .terraform.lock.hcl   # Provider lock file (commit it)
 └── modules/
-    ├── network/   # VPC, subnets (for_each), optional NAT, security groups
-    ├── cce/       # EIP, CCE cluster, HomeZone partition, node pool
-    ├── rds/       # RDS instance, optional public IP
-    ├── redis/     # DCS Redis instance
-    ├── kafka/     # DMS Kafka instance
-    ├── elb/       # Dedicated ELB (L4 + L7 flavors) with EIP
-    ├── ecs/       # ECS instance, optional public IP
-    └── obs/       # OBS bucket (edge location supported)
+    ├── vpc/            # VPC
+    ├── subnet/         # Subnets (for_each over a map)
+    ├── eip/            # One EIP (used for_each by the root for every public IP)
+    ├── nat/            # NAT gateway + one SNAT rule per subnet
+    ├── security-group/ # One security group + rules (used for_each by the root)
+    ├── cce/            # CCE cluster, HomeZone partition, node pool
+    ├── rds/            # RDS instance, optional EIP binding
+    ├── redis/          # DCS Redis instance
+    ├── kafka/          # DMS Kafka instance
+    ├── elb/            # Dedicated ELB (L4 + L7 flavors)
+    ├── ecs/            # ECS instance, optional EIP binding
+    └── obs/            # OBS bucket (edge location supported)
 ```
 
 Each module follows the standard file layout: `main.tf`, `variables.tf`, `outputs.tf` and `versions.tf`.
+
+Each module has one job. Networking pieces (VPC, subnets, NAT, security groups, EIPs) are separate modules, and the service modules receive their IDs from `infra/main.tf`:
+- **EIPs:** all of them come from the `eip` module, created for each entry in `local.eips` (`cce`, `elb`, `nat`, plus `rds` and `ecs` when enabled). The CCE cluster gets an EIP address, the ELB and NAT get an EIP ID, and RDS and ECS bind an address only when `bind_eip` is true.
+- **Security groups:** they come from the `security-group` module, created for each entry in `local.security_groups` (`data`, `ecs`).
 
 ---
 

@@ -174,15 +174,6 @@ variable "db_password" {
   sensitive   = true
 }
 
-variable "db_security_group_name" {
-  description = "Name of the security group attached to the RDS instance"
-  type        = string
-}
-
-variable "db_port" {
-  description = "Database port opened to the VPC in the database security group"
-  type        = number
-}
 
 #+------------------------------------------------+
 #|                  CACHE (REDIS)                 |
@@ -540,4 +531,68 @@ variable "kafka_access_password" {
   type        = string
   default     = null
   sensitive   = true
+}
+
+#+------------------------------------------------+
+#|                 NAT GATEWAY                    |
+#+------------------------------------------------+
+variable "nat_gateway_name" {
+  description = "Name of the NAT gateway"
+  type        = string
+}
+
+variable "nat_gateway_spec" {
+  description = "NAT gateway size: 1 small, 2 medium, 3 large, 4 extra-large"
+  type        = string
+}
+
+variable "nat_gateway_subnet_key" {
+  description = "Subnet the NAT gateway is attached to"
+  type        = string
+}
+
+variable "nat_snat_subnet_keys" {
+  description = "Subnets that get outbound internet through the NAT gateway (one SNAT rule each)"
+  type        = list(string)
+}
+
+variable "nat_bandwidth_name" {
+  description = "Name of the NAT gateway EIP bandwidth"
+  type        = string
+}
+
+variable "nat_bandwidth_size" {
+  description = "NAT gateway EIP bandwidth in Mbit/s"
+  type        = number
+}
+
+#+------------------------------------------------+
+#|               SECURITY GROUPS                  |
+#+------------------------------------------------+
+variable "data_security_group_name" {
+  description = "Security group shared by RDS and Kafka"
+  type        = string
+}
+
+variable "data_security_group_ports" {
+  description = "TCP ports opened to the VPC CIDR in the data security group, keyed by service"
+  type = map(object({
+    port_min = number
+    port_max = number
+  }))
+}
+
+variable "ecs_security_group_name" {
+  description = "Security group for the ECS instance"
+  type        = string
+}
+
+variable "ecs_ingress_rules" {
+  description = "Inbound rules for the ECS security group"
+  type = list(object({
+    protocol         = string
+    port_min         = number
+    port_max         = number
+    remote_ip_prefix = string
+  }))
 }

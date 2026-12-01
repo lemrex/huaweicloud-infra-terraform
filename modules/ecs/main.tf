@@ -39,29 +39,10 @@ resource "huaweicloud_compute_instance" "ecs" {
 #+------------------------------------------------+
 #|             PUBLIC IP (optional)               |
 #+------------------------------------------------+
-# A separate EIP is used (instead of the instance's eip_type argument) because
-# that argument only accepts 5_bgp / 5_sbgp, not edge-zone lines such as
-# 5_bgp-af-south-1-los1a.
-resource "huaweicloud_vpc_eip" "ecs" {
-  count = var.eip == null ? 0 : 1
-
-  publicip {
-    type = var.eip.eip_type
-  }
-
-  bandwidth {
-    name        = var.eip.bandwidth_name
-    size        = var.eip.bandwidth_size
-    share_type  = var.eip.bandwidth_share_type
-    charge_mode = var.eip.bandwidth_charge_mode
-  }
-
-  tags = var.tags
-}
-
+# The EIP itself comes from the eip module.
 resource "huaweicloud_compute_eip_associate" "ecs" {
-  count = var.eip == null ? 0 : 1
+  count = var.bind_eip ? 1 : 0
 
-  public_ip   = huaweicloud_vpc_eip.ecs[0].address
+  public_ip   = var.eip_address
   instance_id = huaweicloud_compute_instance.ecs.id
 }
