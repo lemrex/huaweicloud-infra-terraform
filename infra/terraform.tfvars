@@ -1,6 +1,7 @@
 # Values for the infra stage.
 # Other secrets are not set here — export them instead:
 #   TF_VAR_node_password, TF_VAR_db_password, TF_VAR_ecs_admin_password,
+#   TF_VAR_as_admin_password (unless as_key_pair is set),
 #   (optional) TF_VAR_redis_password, TF_VAR_kafka_access_password
 
 region = "af-south-1"
@@ -153,6 +154,50 @@ kafka_broker_num        = 1
 kafka_storage_spec_code = "dms.physical.storage.ultra.v2" # Ultra-high I/O
 kafka_storage_space     = 100
 kafka_engine_version    = "2.7"
+
+#+------------------------------------------------+
+#|        AUTO SCALING  -> local zone az[0]       |
+#+------------------------------------------------+
+# Dedicated load balancer for AS (separate from elb-staging), network subnet.
+as_elb_name           = "elb-as-staging"
+as_elb_bandwidth_name = "bandwidth-elb-as-staging"
+as_elb_bandwidth_size = 10
+
+# Listener -> backend pool (instances are registered by the AS group)
+as_listener_protocol     = "HTTP"
+as_listener_port         = 80
+as_backend_port          = 80
+as_health_check_protocol = "HTTP"
+as_health_check_path     = "/"
+
+# AS group, compute subnet. Login: set as_key_pair, or export TF_VAR_as_admin_password.
+as_name              = "as-staging"
+as_flavor            = "c7n.large.2"
+as_image_name        = "Ubuntu 22.04 server 64bit"
+as_key_pair          = null
+as_system_disk_type  = "GPSSD"
+as_system_disk_size  = 40
+as_min_instances     = 1
+as_max_instances     = 4
+as_desired_instances = 1
+
+# true = the group can be deleted even while instances are launching (PENDING).
+# Deletes those instances too. Set back to false if you want that safety check.
+as_force_delete = true
+
+# Scale out when average CPU >= 70%, scale in when <= 30%. Set to null for a fixed size.
+as_cpu_scaling = {
+  scale_out_threshold = 70
+  scale_in_threshold  = 30
+}
+
+# Instances accept traffic on the backend port from inside the VPC (the ELB
+# reaches members from its subnet) and SSH from inside the VPC.
+as_security_group_name = "sg-as-staging"
+as_ingress_rules = [
+  { protocol = "tcp", port_min = 80, port_max = 80, remote_ip_prefix = "10.0.0.0/16" },
+  { protocol = "tcp", port_min = 22, port_max = 22, remote_ip_prefix = "10.0.0.0/16" },
+]
 
 #==================================================================
 #  ADVANCED SETTINGS (previously module defaults)

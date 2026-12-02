@@ -107,3 +107,18 @@ output "eip_addresses" {
   description = "All public IPs in the stack, keyed by owner (cce, elb, nat, rds, ecs)"
   value       = { for k, e in module.eip : k => e.address }
 }
+
+output "as_elb_public_ip" {
+  description = "Public IP of the auto scaling load balancer"
+  value       = module.eip["as_elb"].address
+}
+
+output "as_group_id" {
+  description = "ID of the auto scaling group"
+  value       = module.autoscaling.group_id
+}
+
+output "as_pool_id" {
+  description = "ID of the AS load balancer backend pool"
+  value       = module.as_listener.pool_id
+}

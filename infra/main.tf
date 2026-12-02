@@ -35,6 +35,14 @@ locals {
         bandwidth_charge_mode = var.elb_bandwidth_charge_mode
         tags                  = {}
       }
+      as_elb = {
+        eip_type              = var.edge_eip_type
+        bandwidth_name        = var.as_elb_bandwidth_name
+        bandwidth_size        = var.as_elb_bandwidth_size
+        bandwidth_share_type  = "PER"
+        bandwidth_charge_mode = "traffic"
+        tags                  = {}
+      }
       nat = {
         eip_type              = var.edge_eip_type
         bandwidth_name        = var.nat_bandwidth_name
@@ -66,7 +74,7 @@ locals {
     },
   )
 
-  # Security groups: data tier (RDS, Kafka) and ECS.
+  # Security groups: data tier (RDS, Kafka), ECS and the auto scaling instances.
   security_groups = {
     data = {
       name        = var.data_security_group_name
@@ -78,6 +86,19 @@ locals {
           port_range_min   = p.port_min
           port_range_max   = p.port_max
           remote_ip_prefix = var.vpc_cidr
+        }
+      ]
+    }
+    as = {
+      name        = var.as_security_group_name
+      description = "Auto scaling instances behind the AS load balancer"
+      rules = [
+        for r in var.as_ingress_rules : {
+          direction        = "ingress"
+          protocol         = r.protocol
+          port_range_min   = r.port_min
+          port_range_max   = r.port_max
+          remote_ip_prefix = r.remote_ip_prefix
         }
       ]
     }
@@ -270,9 +291,9 @@ module "elb" {
   elb_name = var.elb_name
   eip_id   = module.eip["elb"].id
 
-  autoscaling_enabled   = var.elb_autoscaling_enabled
-  l4_flavor_id          = var.elb_l4_flavor_id
-  l7_flavor_id          = var.elb_l7_flavor_id
+  autoscaling_enabled = var.elb_autoscaling_enabled
+  l4_flavor_id        = var.elb_l4_flavor_id
+  l7_flavor_id        = var.elb_l7_flavor_id
 
   # az[0], network subnet
   availability_zone = [local.primary_az]
@@ -351,6 +372,72 @@ module "kafka" {
   vpc_id             = module.vpc.vpc_id
   subnet_id          = module.subnet.subnet_ids["data"]
   security_group_id  = local.data_sg_id
+}
+
+#+------------------------------------------------+
+#|      AUTO SCALING: dedicated load balancer     |
+#+------------------------------------------------+
+# Separate from module "elb". Local zone az[0], network subnet.
+module "as_elb" {
+  source = "../modules/elb"
+
+  elb_name = var.as_elb_name
+  eip_id   = module.eip["as_elb"].id
+
+  availability_zone          = [local.primary_az]
+  vpc_id                     = module.vpc.vpc_id
+  ipv4_subnet_id             = module.subnet.subnet_ipv4_ids["network"]
+  autoscaling_enabled        = var.elb_autoscaling_enabled
+  flavor_public_border_group = var.iec_partition_border_group
+}
+
+module "as_listener" {
+  source = "../modules/elb-listener"
+
+  loadbalancer_id   = module.as_elb.elb_id
+  listener_name     = "${var.as_name}-listener"
+  pool_name         = "${var.as_name}-pool"
+  listener_protocol = var.as_listener_protocol
+  listener_port     = var.as_listener_port
+  backend_port      = var.as_backend_port
+
+  health_check_protocol = var.as_health_check_protocol
+  health_check_path     = var.as_health_check_path
+}
+
+#+------------------------------------------------+
+#|              AUTO SCALING GROUP                |
+#+------------------------------------------------+
+# Local zone az[0], compute subnet, registers instances in the AS ELB pool.
+module "autoscaling" {
+  source = "../modules/autoscaling"
+
+  name           = var.as_name
+  flavor_id      = var.as_flavor
+  image_name     = var.as_image_name
+  key_pair       = var.as_key_pair
+  admin_password = var.as_admin_password
+
+  system_disk_type = var.as_system_disk_type
+  system_disk_size = var.as_system_disk_size
+
+  min_instances     = var.as_min_instances
+  max_instances     = var.as_max_instances
+  desired_instances = var.as_desired_instances
+  cpu_scaling       = var.as_cpu_scaling
+  force_delete      = var.as_force_delete
+
+  vpc_id             = module.vpc.vpc_id
+  subnet_id          = module.subnet.subnet_ids["compute"]
+  availability_zones = [local.primary_az]
+  security_group_ids = [module.security_group["as"].id]
+
+  lb_pools = [
+    {
+      pool_id = module.as_listener.pool_id
+      port    = module.as_listener.backend_port
+    },
+  ]
 }
 
 #+------------------------------------------------+

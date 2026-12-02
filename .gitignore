@@ -15,3 +15,8 @@ override.tf.json
 
 # Secret tfvars (non-secret terraform.tfvars files ARE committed)
 *.secret.tfvars
+*.auto.tfvars
+secrets.auto.tfvars
+
+# Debug logs
+tf-debug.log

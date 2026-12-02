@@ -22,6 +22,8 @@ It creates a VPC with four subnets, a CCE (Kubernetes) cluster with an edge node
 | Redis 6.0 (DCS) | `redis` | az[0] (edge) | `data` |
 | Kafka 2.7, single node (DMS) | `kafka` | az[0] (edge) | `data` |
 | Dedicated ELB, network (L4) and application (L7) | `elb` | az[0] (edge) | `network` 10.0.3.0/24 |
+| Auto scaling ELB (separate) + listener/pool | `elb`, `elb-listener` | az[0] (edge) | `network` |
+| Auto scaling group (CPU scale out/in) | `autoscaling` | az[0] (edge) | `compute` |
 | OBS bucket | `obs` | edge site `af-south-1-los1a` | — |
 
 **Placement rules**
@@ -63,6 +65,8 @@ It creates a VPC with four subnets, a CCE (Kubernetes) cluster with an edge node
     ├── redis/          # DCS Redis instance
     ├── kafka/          # DMS Kafka instance
     ├── elb/            # Dedicated ELB (L4 + L7 flavors)
+    ├── elb-listener/   # Listener + backend pool + health check for a dedicated ELB
+    ├── autoscaling/    # AS configuration + AS group + optional CPU scaling policies
     ├── ecs/            # ECS instance, optional EIP binding
     └── obs/            # OBS bucket (edge location supported)
 ```

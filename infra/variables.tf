@@ -596,3 +596,130 @@ variable "ecs_ingress_rules" {
     remote_ip_prefix = string
   }))
 }
+
+#+------------------------------------------------+
+#|                 AUTO SCALING                   |
+#+------------------------------------------------+
+variable "as_elb_name" {
+  description = "Name of the dedicated load balancer for auto scaling"
+  type        = string
+}
+
+variable "as_elb_bandwidth_name" {
+  description = "Name of the AS load balancer EIP bandwidth"
+  type        = string
+}
+
+variable "as_elb_bandwidth_size" {
+  description = "AS load balancer EIP bandwidth in Mbit/s"
+  type        = number
+}
+
+variable "as_listener_protocol" {
+  description = "AS listener protocol (TCP, UDP or HTTP)"
+  type        = string
+}
+
+variable "as_listener_port" {
+  description = "Port the AS listener accepts traffic on"
+  type        = number
+}
+
+variable "as_backend_port" {
+  description = "Port the scaled instances serve on"
+  type        = number
+}
+
+variable "as_health_check_protocol" {
+  description = "Backend health check protocol (TCP or HTTP)"
+  type        = string
+}
+
+variable "as_health_check_path" {
+  description = "Health check URL path (HTTP only)"
+  type        = string
+}
+
+variable "as_name" {
+  description = "Name of the AS group"
+  type        = string
+}
+
+variable "as_flavor" {
+  description = "ECS flavor for scaled instances"
+  type        = string
+}
+
+variable "as_image_name" {
+  description = "Image name for scaled instances"
+  type        = string
+}
+
+variable "as_key_pair" {
+  description = "Existing SSH key pair for scaled instances. Null = use as_admin_password."
+  type        = string
+}
+
+variable "as_admin_password" {
+  description = "Root password for scaled instances (pass via TF_VAR_as_admin_password)"
+  type        = string
+  sensitive   = true
+  default     = null
+}
+
+variable "as_system_disk_type" {
+  description = "System disk type for scaled instances"
+  type        = string
+}
+
+variable "as_system_disk_size" {
+  description = "System disk size in GB for scaled instances"
+  type        = number
+}
+
+variable "as_min_instances" {
+  description = "Minimum number of instances"
+  type        = number
+}
+
+variable "as_max_instances" {
+  description = "Maximum number of instances"
+  type        = number
+}
+
+variable "as_desired_instances" {
+  description = "Desired number of instances"
+  type        = number
+}
+
+variable "as_cpu_scaling" {
+  description = "CPU-based scale out/in. Null = fixed size."
+  type = object({
+    scale_out_threshold = number
+    scale_in_threshold  = number
+    scale_out_by        = optional(number, 1)
+    scale_in_by         = optional(number, 1)
+    period              = optional(number, 300)
+    evaluation_periods  = optional(number, 1)
+  })
+}
+
+variable "as_security_group_name" {
+  description = "Security group for the scaled instances"
+  type        = string
+}
+
+variable "as_ingress_rules" {
+  description = "Inbound rules for the AS security group"
+  type = list(object({
+    protocol         = string
+    port_min         = number
+    port_max         = number
+    remote_ip_prefix = string
+  }))
+}
+
+variable "as_force_delete" {
+  description = "Delete the AS group even if instances are still launching (PENDING) or it is scaling"
+  type        = bool
+}
